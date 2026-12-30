@@ -91,9 +91,7 @@ $$
 \qquad\text{(4)}
 $$
 
-|                      |         |           |
-| -------------------- | ------- | --------- |
-| Stability requires $ | \lambda | <1$, i.e. |
+Stability requires $\lvert\lambda\rvert<1$, i.e.
 
 $$
 0 < \alpha G_p(r) K_{p,\mathrm{eff}} < 2-\alpha
@@ -108,8 +106,8 @@ If $G_p$ varies by a factor of several across the operating range, a fixed $K_{p
 Introducing a scheduling function $g(r)\propto 1/G_p(r)$ and scaling both PI coefficients,
 
 $$
-K_p^{*}(k)=\mathrm{sat}_{24}\left[K_p g(r(k))\right],\qquad
-K_i^{*}(k)=\mathrm{sat}_{24}\left[K_i g(r(k))\right]
+K_p^\ast(k)=\mathrm{sat}_{24}\left[K_p g(r(k))\right],\qquad
+K_i^\ast(k)=\mathrm{sat}_{24}\left[K_i g(r(k))\right]
 \qquad\text{(6)}
 $$
 
@@ -129,8 +127,8 @@ The threshold and coefficient vectors are packed parameters `THRESH` and `FACTOR
 With $e(k)=r(k)-y(k)$, the PI path computes
 
 $$
-p(k)=\left(K_p^{*} e(k)\right)\ggg s_{\mathrm{pi}},\qquad
-\Delta I(k)=\left(K_i^{*} e(k)\right)\ggg s_{\mathrm{pi}}
+p(k)=\left(K_p^\ast e(k)\right)\ggg s_{\mathrm{pi}},\qquad
+\Delta I(k)=\left(K_i^\ast e(k)\right)\ggg s_{\mathrm{pi}}
 \qquad\text{(8)}
 $$
 
@@ -164,7 +162,7 @@ Three complementary safeguards are applied:
 
 1. **Direction-sensitive freeze** — integration is suspended only when saturation and error push in the same direction; if the error reverses, the integral resumes immediately, giving fast exit from saturation.
 2. **External hold** — `i_hold` unconditionally freezes the accumulator.
-3. **Reset policy** — `i_clear` or $K_i^{*}=0$ clears the accumulator so that disabling the integral path cannot leave a stale bias in the output.
+3. **Reset policy** — `i_clear` or $K_i^\ast=0$ clears the accumulator so that disabling the integral path cannot leave a stale bias in the output.
 
 ---
 
@@ -195,8 +193,8 @@ flowchart LR
 | `FSM_FF_CAL`                        | unsigned feedforward multiply $K_{\mathrm{ff}}x$      | $L$      |
 | `FSM_FF_CLAMP`                      | clamp $u_{\mathrm{ff}}$, load $K_p$, $K_i$ operands   | 1        |
 | `FSM_SCALE_CAL`                     | parallel unsigned scaling multiplies $K_p g$, $K_i g$ | $L$      |
-| `FSM_PID_P_LATCH` / `FSM_PID_P_CAL` | load operands, signed multiply $K_p^{*}e$             | $1+L$    |
-| `FSM_PID_I_LATCH` / `FSM_PID_I_CAL` | load operands, signed multiply $K_i^{*}e$             | $1+L$    |
+| `FSM_PID_P_LATCH` / `FSM_PID_P_CAL` | load operands, signed multiply $K_p^\ast e$           | $1+L$    |
+| `FSM_PID_I_LATCH` / `FSM_PID_I_CAL` | load operands, signed multiply $K_i^\ast e$           | $1+L$    |
 | `FSM_PID_OUT`                       | integral clamp/update, output synthesis, `o_done`     | 1        |
 
 $L=$ `MULT_LATENCY` (default 4) must match the register pipeline latency inferred for the multipliers. Total latency is $4L+4$ clocks (default 20), and the minimum spacing between `i_update` pulses is $4L+5$ clocks. All multipliers are inferred from RTL `*` operators; no vendor IP is required.
