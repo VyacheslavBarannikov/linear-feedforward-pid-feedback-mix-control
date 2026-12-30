@@ -57,8 +57,8 @@ The loop executes once per `i_update` pulse. All input operands are captured at 
 Let $x(k)$ be the measurable input, $y(k)$ the measured controlled variable, $r(k)$ the setpoint, and $u(k)$ the control output at cycle $k$. The controller implements
 
 $$
-u(k)=\operatorname{sat}_{\left[u_{\min},\,u_{\max}\right]}\!\left[u_{\mathrm{ff}}(k)+u_{\mathrm{pi}}(k)\right]
-\tag{1}
+u(k)=\mathrm{sat}_{\left[u_{\min}, u_{\max}\right]}\left[u_{\mathrm{ff}}(k)+u_{\mathrm{pi}}(k)\right]
+\qquad\text{(1)}
 $$
 
 where $u_{\mathrm{ff}}$ is the feedforward base and $u_{\mathrm{pi}}$ is the positional PI fine-trim term. Because the integral state acts on $e(k)=r(k)-y(k)$ rather than accumulating the full actuator command, large setpoint transitions do not force the integrator to swing across the entire actuator range.
@@ -68,9 +68,9 @@ where $u_{\mathrm{ff}}$ is the feedforward base and $u_{\mathrm{pi}}$ is the pos
 The feedforward path is a static affine map of the measurable input:
 
 $$
-\tilde{u}_{\mathrm{ff}}(k)=\left(K_{\mathrm{ff}}\,x(k)\right)\gg s_{\mathrm{ff}}+B_{\mathrm{ff}},\qquad
-u_{\mathrm{ff}}(k)=\operatorname{sat}_{\left[u_{\min},\,u_{\max}\right]}\!\left[\tilde{u}_{\mathrm{ff}}(k)\right]
-\tag{2}
+\tilde{u}_{\mathrm{ff}}(k)=\left(K_{\mathrm{ff}} x(k)\right)\gg s_{\mathrm{ff}}+B_{\mathrm{ff}},\qquad
+u_{\mathrm{ff}}(k)=\mathrm{sat}_{\left[u_{\min}, u_{\max}\right]}\left[\tilde{u}_{\mathrm{ff}}(k)\right]
+\qquad\text{(2)}
 $$
 
 $K_{\mathrm{ff}}$ is the integer slope, $B_{\mathrm{ff}}$ the integer offset, and $s_{\mathrm{ff}}$ (`FF_SHIFT`, default 0) an optional integer right shift. Clamping at this stage keeps the positional PI base inside the feasible actuator range. The map is purely static: no derivative of $x$ or slope limiter is used.
@@ -80,22 +80,24 @@ $K_{\mathrm{ff}}$ is the integer slope, $B_{\mathrm{ff}}$ the integer offset, an
 Consider a generic first-order plant with an operating-point-dependent static gain $G_p(r)$:
 
 $$
-y(k+1)=(1-\alpha)\,y(k)+\alpha\,G_p(r)\,u(k)
-\tag{3}
+y(k+1)=(1-\alpha) y(k)+\alpha G_p(r) u(k)
+\qquad\text{(3)}
 $$
 
 With proportional feedback of effective gain $K_{p,\mathrm{eff}}$, the closed-loop pole is
 
 $$
-\lambda = 1-\alpha-\alpha\,G_p(r)\,K_{p,\mathrm{eff}}
-\tag{4}
+\lambda = 1-\alpha-\alpha G_p(r) K_{p,\mathrm{eff}}
+\qquad\text{(4)}
 $$
 
-Stability requires $|\lambda|<1$, i.e.
+|                      |         |           |
+| -------------------- | ------- | --------- |
+| Stability requires $ | \lambda | <1$, i.e. |
 
 $$
-0 < \alpha\,G_p(r)\,K_{p,\mathrm{eff}} < 2-\alpha
-\tag{5}
+0 < \alpha G_p(r) K_{p,\mathrm{eff}} < 2-\alpha
+\qquad\text{(5)}
 $$
 
 If $G_p$ varies by a factor of several across the operating range, a fixed $K_{p,\mathrm{eff}}$ cannot satisfy (5) everywhere:
@@ -106,9 +108,9 @@ If $G_p$ varies by a factor of several across the operating range, a fixed $K_{p
 Introducing a scheduling function $g(r)\propto 1/G_p(r)$ and scaling both PI coefficients,
 
 $$
-K_p^{*}(k)=\operatorname{sat}_{24}\!\left[K_p\,g(r(k))\right],\qquad
-K_i^{*}(k)=\operatorname{sat}_{24}\!\left[K_i\,g(r(k))\right]
-\tag{6}
+K_p^{*}(k)=\mathrm{sat}_{24}\left[K_p g(r(k))\right],\qquad
+K_i^{*}(k)=\mathrm{sat}_{24}\left[K_i g(r(k))\right]
+\qquad\text{(6)}
 $$
 
 yields an approximately constant effective loop gain $\alpha G_p(r) K_p g(r)$ and a nearly constant integral authority $\alpha G_p(r) K_i g(r)$. Proportional bandwidth and integral action therefore remain uniform across operating points.
@@ -116,8 +118,8 @@ yields an approximately constant effective loop gain $\alpha G_p(r) K_p g(r)$ an
 `gain_schedule.v` realizes $g(r)$ as a piecewise-constant function of $N$ ascending integer thresholds $\theta_0<\cdots<\theta_{N-1}$ and $N+1$ integer coefficients $g_0,\dots,g_N$:
 
 $$
-g(r)=g_0+\sum_{j=0}^{N-1}\left(g_{j+1}-g_j\right)\mathbf{1}\!\left[r\ge\theta_j\right]
-\tag{7}
+g(r)=g_0+\sum_{j=0}^{N-1}\left(g_{j+1}-g_j\right)\mathbf{1}\left[r\ge\theta_j\right]
+\qquad\text{(7)}
 $$
 
 The threshold and coefficient vectors are packed parameters `THRESH` and `FACTOR`; the module contains no fixed operating-point constants. Scaling products saturate at 24 bits (`24'hFFFFFF`) instead of wrapping, preventing a large coefficient from folding into a small or negative value after overflow.
@@ -127,15 +129,15 @@ The threshold and coefficient vectors are packed parameters `THRESH` and `FACTOR
 With $e(k)=r(k)-y(k)$, the PI path computes
 
 $$
-p(k)=\left(K_p^{*}\,e(k)\right)\ggg s_{\mathrm{pi}},\qquad
-\Delta I(k)=\left(K_i^{*}\,e(k)\right)\ggg s_{\mathrm{pi}}
-\tag{8}
+p(k)=\left(K_p^{*} e(k)\right)\ggg s_{\mathrm{pi}},\qquad
+\Delta I(k)=\left(K_i^{*} e(k)\right)\ggg s_{\mathrm{pi}}
+\qquad\text{(8)}
 $$
 
 $$
-I(k)=\operatorname{clip}_{\left[-I_{\max},\,I_{\max}\right]}\!\left[I(k-1)+\Delta I(k)\right],\qquad
+I(k)=\mathrm{clip}_{\left[-I_{\max}, I_{\max}\right]}\left[I(k-1)+\Delta I(k)\right],\qquad
 u_{\mathrm{pi}}(k)=p(k)+I(k)
-\tag{9}
+\qquad\text{(9)}
 $$
 
 where $\ggg$ is arithmetic right shift, $s_{\mathrm{pi}}$ (`PI_SHIFT`, default 0) is an optional integer scaling shift, and $I_{\max}$ (`I_ACC_MAX`, default 16383) bounds the integral within the full control range.
@@ -187,17 +189,18 @@ flowchart LR
 
 **Figure 3.** Control FSM; each `L`-cycle state waits for the registered multiplier pipeline.
 
-| State | Operation | Cycles |
-|---|---|---|
-| `FSM_IDLE` | capture input operands on `i_update` | external |
-| `FSM_FF_CAL` | unsigned feedforward multiply $K_{\mathrm{ff}}x$ | $L$ |
-| `FSM_FF_CLAMP` | clamp $u_{\mathrm{ff}}$, load $K_p$, $K_i$ operands | 1 |
-| `FSM_SCALE_CAL` | parallel unsigned scaling multiplies $K_p g$, $K_i g$ | $L$ |
-| `FSM_PID_P_LATCH` / `FSM_PID_P_CAL` | load operands, signed multiply $K_p^{*}e$ | $1+L$ |
-| `FSM_PID_I_LATCH` / `FSM_PID_I_CAL` | load operands, signed multiply $K_i^{*}e$ | $1+L$ |
-| `FSM_PID_OUT` | integral clamp/update, output synthesis, `o_done` | 1 |
+| State                               | Operation                                             | Cycles   |
+| ----------------------------------- | ----------------------------------------------------- | -------- |
+| `FSM_IDLE`                          | capture input operands on `i_update`                  | external |
+| `FSM_FF_CAL`                        | unsigned feedforward multiply $K_{\mathrm{ff}}x$      | $L$      |
+| `FSM_FF_CLAMP`                      | clamp $u_{\mathrm{ff}}$, load $K_p$, $K_i$ operands   | 1        |
+| `FSM_SCALE_CAL`                     | parallel unsigned scaling multiplies $K_p g$, $K_i g$ | $L$      |
+| `FSM_PID_P_LATCH` / `FSM_PID_P_CAL` | load operands, signed multiply $K_p^{*}e$             | $1+L$    |
+| `FSM_PID_I_LATCH` / `FSM_PID_I_CAL` | load operands, signed multiply $K_i^{*}e$             | $1+L$    |
+| `FSM_PID_OUT`                       | integral clamp/update, output synthesis, `o_done`     | 1        |
 
 $L=$ `MULT_LATENCY` (default 4) must match the register pipeline latency inferred for the multipliers. Total latency is $4L+4$ clocks (default 20), and the minimum spacing between `i_update` pulses is $4L+5$ clocks. All multipliers are inferred from RTL `*` operators; no vendor IP is required.
+
 
 ### 4.2 Integer Word Lengths
 
